@@ -1,0 +1,45 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "DM Sans", system-ui, -apple-system, sans-serif;
+  --font-serif: "Playfair Display", Georgia, serif;
+  --color-cream: #f7f4ed;
+  --color-cream-dark: #eee9df;
+  --color-ink: #29251f;
+  --color-muted: #77736b;
+  --color-earth: #5c3d28;
+  --color-spice: #c65d32;
+  --color-spice-dark: #a64a24;
+  --color-leaf: #354b37;
+  --color-leaf-dark: #253627;
+  --color-saffron: #f1c477;
+  --color-line: #e6e0d5;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+.font-editorial {
+  font-family: "Playfair Display", Georgia, serif;
+}
+
+@keyframes gentleFloat {
+  0%, 100% { transform: translateY(0px) rotate(-10deg); }
+  50% { transform: translateY(-6px) rotate(-8deg); }
+}
+
+.stamp-float {
+  animation: gentleFloat 5s ease-in-out infinite;
+}
+
+@keyframes tickerScroll {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
+}
+
+.animate-ticker {
+  display: flex;
+  width: max-content;
+  animation: tickerScroll 28s linear infinite;
+}

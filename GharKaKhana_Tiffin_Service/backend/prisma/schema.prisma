@@ -1,0 +1,353 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                String         @id @default(cuid())
+  name              String
+  email             String         @unique
+  phone             String
+  passwordHash      String
+  role              String         @default("CUSTOMER") // CUSTOMER | ADMIN
+  dietaryPreference String         @default("Regular Home-style")
+  referralCode      String         @unique
+  referredByCode    String?
+  rewardPoints      Int            @default(0)
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+
+  addresses         Address[]
+  orders            Order[]
+  subscriptions     Subscription[]
+  favourites        Favourite[]
+  reviews           Review[]
+}
+
+model Address {
+  id          String   @id @default(cuid())
+  userId      String
+  label       String   @default("Home")
+  fullAddress String
+  landmark    String?
+  sectorId    String
+  sectorName  String
+  city        String
+  pincode     String?
+  isDefault   Boolean  @default(false)
+  createdAt   DateTime @default(now())
+
+  user        User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sector      DeliverySector @relation(fields: [sectorId], references: [id])
+}
+
+model Category {
+  id           String     @id @default(cuid())
+  name         String     @unique
+  slug         String     @unique
+  description  String?
+  displayOrder Int        @default(0)
+  isActive     Boolean    @default(true)
+  items        MenuItem[]
+}
+
+model MenuItem {
+  id               String      @id @default(cuid())
+  categoryId       String
+  name             String
+  slug             String      @unique
+  description      String
+  price            Float
+  imageUrl         String
+  isVeg            Boolean     @default(true)
+  isAvailable      Boolean     @default(true)
+  isFeatured       Boolean     @default(false)
+  isTodaysSpecial  Boolean     @default(false)
+  isBestseller     Boolean     @default(false)
+  customizable     Boolean     @default(true)
+  defaultRotiCount Int         @default(4)
+  tags             String?
+  createdAt        DateTime    @default(now())
+  updatedAt        DateTime    @updatedAt
+
+  category         Category    @relation(fields: [categoryId], references: [id])
+  favourites       Favourite[]
+  reviews          Review[]
+  orderItems       OrderItem[]
+}
+
+model Favourite {
+  id         String   @id @default(cuid())
+  userId     String
+  menuItemId String
+  createdAt  DateTime @default(now())
+
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  menuItem   MenuItem @relation(fields: [menuItemId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, menuItemId])
+}
+
+model Review {
+  id         String    @id @default(cuid())
+  userId     String
+  menuItemId String?
+  rating     Int
+  comment    String
+  isApproved Boolean   @default(true)
+  createdAt  DateTime  @default(now())
+
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  menuItem   MenuItem? @relation(fields: [menuItemId], references: [id], onDelete: SetNull)
+}
+
+model DeliverySector {
+  id                    String         @id @default(cuid())
+  city                  String         // "Greater Noida" | "Noida"
+  name                  String
+  deliveryCharge        Float          @default(20)
+  minOrderAmount        Float          @default(99)
+  estimatedTime         String         @default("35-45 mins")
+  isEnabled             Boolean        @default(false) // Must be enabled by Admin to be serviceable
+  deliveryStatus        String         @default("ACTIVE") // ACTIVE | BUSY | PAUSED
+  defaultPersonnelName  String?
+  defaultPersonnelPhone String?
+  createdAt             DateTime       @default(now())
+  updatedAt             DateTime       @updatedAt
+
+  addresses             Address[]
+  orders                Order[]
+  subscriptions         Subscription[]
+
+  @@unique([city, name])
+}
+
+model DeliverySlot {
+  id         String  @id @default(cuid())
+  label      String  @unique
+  mealType   String  // BREAKFAST | LUNCH | DINNER
+  startTime  String
+  endTime    String
+  cutoffTime String
+  isActive   Boolean @default(true)
+}
+
+model Coupon {
+  id             String   @id @default(cuid())
+  code           String   @unique
+  title          String
+  description    String
+  offerType      String   // FIRST_ORDER | COUPON | REPEAT_CUSTOMER | FESTIVAL | REFERRAL
+  discountType   String   // PERCENT | FLAT
+  discountValue  Float
+  minOrderAmount Float    @default(0)
+  maxDiscount    Float?
+  usageLimit     Int?
+  usedCount      Int      @default(0)
+  isActive       Boolean  @default(true)
+  validFrom      DateTime @default(now())
+  validUntil     DateTime
+}
+
+model Order {
+  id                     String               @id @default(cuid())
+  orderNumber            String               @unique
+  idempotencyKey         String               @unique
+  userId                 String
+  customerName           String
+  customerPhone          String
+  customerEmail          String
+  sectorId               String
+  sectorName             String
+  city                   String
+  deliveryAddress        String
+  deliveryDate           String
+  deliverySlotLabel      String
+  deliveryPersonnelName  String?
+  deliveryPersonnelPhone String?
+  deliveryStatus         String               @default("PENDING") // PENDING | ASSIGNED | OUT_FOR_DELIVERY | DELIVERED | CANCELLED
+  status                 String               @default("Order Received")
+  subtotal               Float
+  customizationTotal     Float                @default(0)
+  deliveryCharge         Float                @default(0)
+  discountAmount         Float                @default(0)
+  couponCode             String?
+  referralCodeUsed       String?
+  totalAmount            Float
+  paymentMethod          String               // RAZORPAY | UPI_QR | COD
+  paymentStatus          String               @default("PAYMENT_PENDING") // UNPAID | PAYMENT_PENDING | VERIFICATION_REQUESTED | PAID | FAILED | REFUNDED
+  transactionRef         String?
+  upiLink                String?
+  razorpayOrderId        String?
+  razorpayPaymentId      String?
+  paymentVerifiedBy      String?
+  paymentVerifiedAt      DateTime?
+  specialInstructions    String?
+  createdAt              DateTime             @default(now())
+  updatedAt              DateTime             @updatedAt
+
+  user                   User                 @relation(fields: [userId], references: [id])
+  sector                 DeliverySector       @relation(fields: [sectorId], references: [id])
+  items                  OrderItem[]
+  statusHistory          OrderStatusHistory[]
+  refunds                RefundRecord[]
+  notifications          NotificationLog[]
+}
+
+model OrderItem {
+  id                 String    @id @default(cuid())
+  orderId            String
+  menuItemId         String?
+  itemName           String
+  unitPrice          Float
+  quantity           Int
+  customizationJson  String?
+  customizationPrice Float     @default(0)
+  lineTotal          Float
+
+  order              Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  menuItem           MenuItem? @relation(fields: [menuItemId], references: [id], onDelete: SetNull)
+}
+
+model OrderStatusHistory {
+  id        String   @id @default(cuid())
+  orderId   String
+  status    String
+  note      String?
+  updatedBy String
+  createdAt DateTime @default(now())
+
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+}
+
+model RefundRecord {
+  id          String   @id @default(cuid())
+  orderId     String
+  amount      Float
+  reason      String
+  status      String   @default("PROCESSED") // INITIATED | PROCESSED | REJECTED
+  referenceId String?
+  processedBy String
+  createdAt   DateTime @default(now())
+
+  order       Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+}
+
+model TiffinPlan {
+  id           String         @id @default(cuid())
+  name         String         @unique
+  slug         String         @unique
+  frequency    String         // DAILY | WEEKLY | MONTHLY
+  mealType     String         // LUNCH | DINNER | LUNCH_DINNER
+  durationDays Int
+  price        Float
+  description  String
+  featuresJson String
+  isFeatured   Boolean        @default(false)
+  isActive     Boolean        @default(true)
+
+  subscriptions Subscription[]
+}
+
+model Subscription {
+  id                 String         @id @default(cuid())
+  subscriptionNumber String         @unique
+  userId             String
+  planId             String
+  planName           String
+  frequency          String
+  mealType           String
+  durationDays       Int
+  totalPrice         Float
+  startDate          String
+  endDate            String
+  deliveryTimeSlot   String
+  mealPreference     String
+  dietaryNotes       String?
+  sectorId           String
+  sectorName         String
+  deliveryAddress    String
+  status             String         @default("ACTIVE") // ACTIVE | PAUSED | PAUSE_REQUESTED | RESUME_REQUESTED | CANCEL_REQUESTED | CANCELLED | COMPLETED
+  paymentMethod      String         @default("UPI_QR")
+  paymentStatus      String         @default("PAYMENT_PENDING")
+  transactionRef     String?
+  pauseReason        String?
+  cancelReason       String?
+  adminNote          String?
+  createdAt          DateTime       @default(now())
+  updatedAt          DateTime       @updatedAt
+
+  user               User           @relation(fields: [userId], references: [id])
+  plan               TiffinPlan     @relation(fields: [planId], references: [id])
+  sector             DeliverySector @relation(fields: [sectorId], references: [id])
+}
+
+model NotificationLog {
+  id                String   @id @default(cuid())
+  channel           String   @default("WHATSAPP")
+  recipientPhone    String
+  orderId           String?
+  eventType         String
+  messageBody       String
+  providerMode      String   // CLOUD_API | MANUAL_FALLBACK
+  status            String   // SENT | FAILED | QUEUED_MANUAL
+  externalMessageId String?
+  errorDetail       String?
+  createdAt         DateTime @default(now())
+
+  order             Order?   @relation(fields: [orderId], references: [id], onDelete: SetNull)
+}
+
+model Enquiry {
+  id         String   @id @default(cuid())
+  name       String
+  phone      String
+  location   String
+  sectorName String?
+  preference String
+  message    String?
+  status     String   @default("NEW") // NEW | CONTACTED | CONVERTED
+  createdAt  DateTime @default(now())
+}
+
+model KitchenWorker {
+  id            String   @id @default(cuid())
+  name          String
+  role          String   @default("Home Chef / Cook") // Cook, Helper, Roti Specialist, Packaging
+  phone         String
+  whatsapp      String?
+  address       String
+  locality      String   // Sector or area name e.g. "Alpha 1", "Knowledge Park III", "Sector 62"
+  city          String   @default("Greater Noida") // Greater Noida | Noida
+  latitude      Float?
+  longitude     Float?
+  specialty     String   @default("North Indian Home Thali & Phulka")
+  experienceYrs Int      @default(3)
+  dailyCapacity Int      @default(30) // Meals/tiffin boxes prepared per day
+  shift         String   @default("Morning & Evening") // Morning, Evening, Both
+  isAvailable   Boolean  @default(true)
+  rating        Float    @default(4.9)
+  bio           String?
+  photoUrl      String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+model WebsiteSetting {
+  id              String   @id @default("singleton")
+  kitchenName     String   @default("Ghar Ka Khana Kitchen Center")
+  kitchenAddress  String   @default("Alpha 1 Commercial Belt, Greater Noida, UP")
+  kitchenCity     String   @default("Greater Noida")
+  kitchenLat      Float    @default(28.4744)
+  kitchenLng      Float    @default(77.5040)
+  kitchenStatus   String   @default("OPEN") // OPEN | BUSY | CLOSED
+  bannerNotice    String   @default("Fresh homemade lunch & dinner tiffins cooked with love by local home cooks.")
+  isBannerActive  Boolean  @default(true)
+  minDeliveryTime String   @default("35-45 mins")
+  emergencyNotice String?
+  updatedAt       DateTime @updatedAt
+}
