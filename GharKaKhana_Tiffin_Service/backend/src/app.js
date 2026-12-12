@@ -5,6 +5,7 @@ import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
 import path from 'path';
 import fs from 'fs';
+import { fileURLToPath } from 'url';
 
 import { config } from './config/env.js';
 import { errorHandler } from './middleware/errorHandler.js';
@@ -18,7 +19,13 @@ import offersRoutes from './routes/offers.routes.js';
 import enquiriesRoutes from './routes/enquiries.routes.js';
 import adminRoutes from './routes/admin.routes.js';
 
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
 const app = express();
+
+// Trust Render / reverse-proxy headers (required for rate-limit & secure cookies behind TLS proxy)
+app.set('trust proxy', 1);
 
 app.use(
   helmet({
@@ -27,9 +34,21 @@ app.use(
   })
 );
 
+const allowedOrigins = [
+  config.frontendUrl,
+  process.env.RENDER_EXTERNAL_URL,
+  'http://localhost:5173',
+  'http://127.0.0.1:5173',
+].filter(Boolean);
+
 app.use(
   cors({
-    origin: [config.frontendUrl, 'http://localhost:5173', 'http://127.0.0.1:5173'],
+    origin: (origin, cb) => {
+      if (!origin || allowedOrigins.includes(origin)) {
+        return cb(null, true);
+      }
+      return cb(new Error('Not allowed by CORS'));
+    },
     credentials: true,
   })
 );
@@ -53,7 +72,10 @@ app.use('/api/auth/admin-login', authLimiter);
 app.use('/api/auth/register', authLimiter);
 
 // Serve uploaded food images
-const uploadsDir = path.resolve(process.cwd(), 'uploads');
+const uploadsDir = path.resolve(__dirname, '..', 'uploads');
+if (!fs.existsSync(uploadsDir)) {
+  fs.mkdirSync(uploadsDir, { recursive: true });
+}
 app.use('/uploads', express.static(uploadsDir));
 
 app.get('/api/health', (_req, res) => {
@@ -82,7 +104,7 @@ app.use('/api/enquiries', enquiriesRoutes);
 app.use('/api/admin', adminRoutes);
 
 // Serve built frontend in production if present
-const frontendDist = path.resolve(process.cwd(), '..', 'frontend', 'dist');
+const frontendDist = path.resolve(__dirname, '..', '..', 'frontend', 'dist');
 if (fs.existsSync(frontendDist)) {
   app.use(express.static(frontendDist));
   app.get('*', (req, res, next) => {

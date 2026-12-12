@@ -1,0 +1,34 @@
+services:
+  - type: web
+    name: ghar-ka-khana
+    runtime: node
+    plan: free
+    rootDir: GharKaKhana_Tiffin_Service
+    buildCommand: npm run render:build
+    startCommand: npm run render:start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        fromDatabase:
+          name: ghar-ka-khana-db
+          property: connectionString
+      - key: JWT_SECRET
+        generateValue: true
+      - key: BUSINESS_NAME
+        value: Ghar Ka Khana
+      - key: BUSINESS_WHATSAPP_NUMBER
+        value: "919955303969"
+      - key: BUSINESS_UPI_ID
+        value: connect@9955303969
+      - key: SEED_ADMIN_EMAIL
+        value: admin@gharkakhana.in
+      - key: SEED_ADMIN_PASSWORD
+        value: Admin@GharKaKhana2026
+
+databases:
+  - name: ghar-ka-khana-db
+    plan: free
+    databaseName: ghar_ka_khana
+    user: gharkakhana

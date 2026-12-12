@@ -8,7 +8,9 @@
     "db:setup": "npm --prefix backend run db:push && npm --prefix backend run db:seed",
     "dev": "concurrently -n \"API,WEB\" -c \"green,yellow\" \"npm --prefix backend run dev\" \"npm --prefix frontend run dev\"",
     "build": "npm --prefix frontend run build",
-    "start": "npm --prefix backend start"
+    "start": "npm --prefix backend start",
+    "render:build": "npm install --include=dev && npm --prefix backend install --include=dev && node backend/prisma/prepare-db.mjs && npm --prefix backend run db:generate && npm --prefix frontend install --include=dev && npm --prefix frontend run build",
+    "render:start": "node backend/prisma/prepare-db.mjs && npx --prefix backend prisma db push --skip-generate && npm --prefix backend run db:seed && npm --prefix backend start"
   },
   "devDependencies": {
     "concurrently": "^9.1.2"

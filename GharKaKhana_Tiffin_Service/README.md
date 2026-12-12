@@ -121,4 +121,20 @@ The Express backend automatically serves `frontend/dist` when built:
 npm run build
 NODE_ENV=production npm start
 ```
-You can deploy directly as a single Node.js service on **Render**, **Railway**, **Fly.io**, or a **VPS (Ubuntu + Nginx + PM2)**, or host `frontend/` on **Vercel** and `backend/` on **Render**.
+
+### Deploy on Render (1-Click Blueprint with PostgreSQL)
+A `render.yaml` Blueprint is included at the repository root. It provisions both the Node.js web service (`ghar-ka-khana`) and a managed PostgreSQL database (`ghar-ka-khana-db`), automatically switches Prisma to PostgreSQL via `backend/prisma/prepare-db.mjs`, builds the React frontend, pushes the schema, seeds initial data, and serves everything from one URL.
+
+1. Push your latest commit to GitHub (`main` branch).
+2. Open [Render Dashboard](https://dashboard.render.com/) -> **New +** -> **Blueprint**.
+3. Connect your GitHub repo `rajnishgupta3969-ops/GharKaKhana_Tiffin_Service`.
+4. Render automatically detects `render.yaml` (with `rootDir: GharKaKhana_Tiffin_Service`) and clicks **Apply**.
+5. Once live, optionally add `RAZORPAY_*`, `WHATSAPP_CLOUD_*`, or `CLOUDINARY_*` environment variables in Render -> **Environment**, and change `SEED_ADMIN_PASSWORD` after your first login.
+
+#### Manual Web Service Option on Render
+If deploying manually as a single Web Service without Blueprint:
+- **Root Directory:** `GharKaKhana_Tiffin_Service`
+- **Build Command:** `npm run render:build`
+- **Start Command:** `npm run render:start`
+- **Health Check Path:** `/api/health`
+- **Environment Variables:** `NODE_ENV=production`, `JWT_SECRET=<random-64-char-hex>`, `DATABASE_URL=<postgres-or-sqlite>`

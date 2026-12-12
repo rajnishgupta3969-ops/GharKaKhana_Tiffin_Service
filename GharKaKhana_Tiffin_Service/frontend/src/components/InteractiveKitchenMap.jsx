@@ -146,9 +146,8 @@ export default function InteractiveKitchenMap({
             <div
               key={w.id}
               style={{ left: `${pos.x}%`, top: `${pos.y}%` }}
-              className={`absolute -translate-x-1/2 -translate-y-1/2 z-10 cursor-pointer transition-transform duration-200 hover:scale-125 ${
-                isSelected ? 'scale-125 z-30' : ''
-              }`}
+              className={`absolute -translate-x-1/2 -translate-y-1/2 z-10 cursor-pointer transition-transform duration-200 hover:scale-125 ${isSelected ? 'scale-125 z-30' : ''
+                }`}
               onClick={() => {
                 setActiveWorker(w);
                 if (onSelectLocality) onSelectLocality(w.locality);
@@ -156,9 +155,8 @@ export default function InteractiveKitchenMap({
             >
               <div className="relative group">
                 <div
-                  className={`flex h-9 w-9 items-center justify-center rounded-full text-white shadow-md ring-2 ring-white ${
-                    w.isAvailable ? 'bg-[#c65d32]' : 'bg-stone-500'
-                  }`}
+                  className={`flex h-9 w-9 items-center justify-center rounded-full text-white shadow-md ring-2 ring-white ${w.isAvailable ? 'bg-[#c65d32]' : 'bg-stone-500'
+                    }`}
                 >
                   <ChefHat className="h-4 w-4" />
                 </div>
@@ -193,9 +191,8 @@ export default function InteractiveKitchenMap({
                       <Star className="h-3 w-3 fill-amber-400 text-amber-400" />
                       {activeWorker.rating || 4.9}
                     </span>
-                    <span className={`rounded px-1.5 py-0.5 text-[10px] font-bold ${
-                      activeWorker.isAvailable ? 'bg-emerald-100 text-emerald-800' : 'bg-stone-100 text-stone-600'
-                    }`}>
+                    <span className={`rounded px-1.5 py-0.5 text-[10px] font-bold ${activeWorker.isAvailable ? 'bg-emerald-100 text-emerald-800' : 'bg-stone-100 text-stone-600'
+                      }`}>
                       {activeWorker.isAvailable ? 'Available Now' : 'Off-Duty'}
                     </span>
                   </div>
